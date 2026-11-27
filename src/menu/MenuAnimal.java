@@ -58,111 +58,24 @@ public class MenuAnimal {
 
                 switch (opcao) {
                     case 1 -> {
-                        System.out.println("\n--- Cadastro de Animal ---");
-                        List<Animal> listaAtual = GerenciadorAnimais.listarAnimais();
-
-                        // ID gerado via recursividade (atendendo à exigência da professora)
-                        int id = gerarProximoIdRecursivo(listaAtual, 0, 0);
-                        System.out.println("ID de Identificação Gerado: " + id);
-
-                        System.out.print("Raça (ex: Nelore, Angus): ");
-                        String racaDigitada = sc.nextLine().trim();
-
-                        if (racaDigitada.isEmpty()) {
-                            System.out.println("[Erro] A raça não pode ficar em branco!");
-                            break;
-                        }
-                        String racaFinal = formatarTexto(racaDigitada);
-
-                        System.out.print("Peso em kg (ex: 450.5): ");
-                        double peso = sc.nextDouble();
-                        sc.nextLine(); // Limpa o buffer após o nextDouble
-
-                        if (peso <= 0) {
-                            System.out.println("[Erro] O peso deve ser maior que zero!");
-                            break;
-                        }
-
-                        // Salva o animal
-                        Animal novoAnimal = new Animal(id, racaFinal, peso);
-                        GerenciadorAnimais.salvarAnimal(novoAnimal);
+                        controllerCadastrarAnimal();
                     }
 
                     case 2 -> {
-                        System.out.println("\n--- Lista de Animais ---");
-                        List<Animal> lista = GerenciadorAnimais.listarAnimais();
-                        if (lista.isEmpty()) {
-                            System.out.println("Nenhum animal cadastrado no arquivo.");
-                        } else {
-                            for (Animal a : lista) {
-                                System.out.println("ID: " + a.getIdAnimal() +
-                                        " | Raça: " + a.getRaca() +
-                                        " | Peso: " + a.getPeso() + " kg");
-                            }
-                        }
+                        controllerListarAnimal();
                     }
 
                     case 3 -> {
-                        System.out.println("\n--- Atualizar Animal ---");
-                        System.out.print("Digite o ID do animal que deseja alterar: ");
-                        int idBusca = sc.nextInt();
-                        sc.nextLine();
-
-                        List<Animal> lista = GerenciadorAnimais.listarAnimais();
-                        boolean encontrado = false;
-
-                        for (Animal a : lista) {
-                            if (a.getIdAnimal() == idBusca) {
-                                System.out.print("Nova Raça (atual: " + a.getRaca() + "): ");
-                                String novaRaca = sc.nextLine().trim();
-                                if (!novaRaca.isEmpty()) {
-                                    a.setRaca(formatarTexto(novaRaca));
-                                }
-
-                                System.out.print("Novo Peso (atual: " + a.getPeso() + "): ");
-                                double novoPeso = sc.nextDouble();
-                                sc.nextLine();
-                                if (novoPeso > 0) a.setPeso(novoPeso);
-
-                                encontrado = true;
-                                break;
-                            }
-                        }
-
-                        if (encontrado) {
-                            GerenciadorAnimais.reescreverArquivo(lista);
-                            System.out.println("[Sucesso] Dados do animal atualizados!");
-                        } else {
-                            System.out.println("[Aviso] Animal com o ID " + idBusca + " não encontrado.");
-                        }
+                        controllerAtualizar();
                     }
 
                     case 4 -> {
-                        System.out.println("\n--- Deletar Animal ---");
-                        System.out.print("Digite o ID do animal a remover: ");
-                        int idBusca = sc.nextInt();
-                        sc.nextLine();
-
-                        List<Animal> lista = GerenciadorAnimais.listarAnimais();
-                        boolean removido = lista.removeIf(a -> a.getIdAnimal() == idBusca);
-
-                        if (removido) {
-                            GerenciadorAnimais.reescreverArquivo(lista);
-                            System.out.println("[Sucesso] Animal removido do arquivo!");
-                        } else {
-                            System.out.println("[Aviso] ID " + idBusca + " não encontrado.");
-                        }
+                        controllerDeletar();
                     }
 
                     case 5 -> {
-                        System.out.println("\n--- LIMPAR BANCO DE ANIMAIS ---");
-                        System.out.print("Tem certeza que deseja apagar TODOS os animais? (S/N): ");
-                        String confirma = sc.nextLine();
-                        if (confirma.equalsIgnoreCase("S")) {
-                            GerenciadorAnimais.limparTudo();
-                        } else {
-                            System.out.println("Operação cancelada.");
-                        }
+                        controllerDeletarTudo();
+
                     }
 
                     case 0 -> System.out.println("Voltando ao menu principal...");
@@ -176,5 +89,121 @@ public class MenuAnimal {
             }
 
         } while (opcao != 0);
+    }
+
+    private static void controllerDeletarTudo() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- LIMPAR BANCO DE ANIMAIS ---");
+        System.out.print("Tem certeza que deseja apagar TODOS os animais? (S/N): ");
+        String confirma = sc.nextLine();
+        if (confirma.equalsIgnoreCase("S")) {
+            GerenciadorAnimais.limparTudo();
+        } else {
+            System.out.println("Operação cancelada.");
+        }
+
+    }
+
+    private static void controllerDeletar() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- Deletar Animal ---");
+        System.out.print("Digite o ID do animal a remover: ");
+        int idBusca = sc.nextInt();
+        sc.nextLine();
+
+        List<Animal> lista = GerenciadorAnimais.listarAnimais();
+        boolean removido = lista.removeIf(a -> a.getIdAnimal() == idBusca);
+
+        if (removido) {
+            GerenciadorAnimais.reescreverArquivo(lista);
+            System.out.println("[Sucesso] Animal removido do arquivo!");
+        } else {
+            System.out.println("[Aviso] ID " + idBusca + " não encontrado.");
+        }
+
+    }
+
+    private static void controllerAtualizar() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- Atualizar Animal ---");
+        System.out.print("Digite o ID do animal que deseja alterar: ");
+        int idBusca = sc.nextInt();
+        sc.nextLine();
+
+        List<Animal> lista = GerenciadorAnimais.listarAnimais();
+        boolean encontrado = false;
+
+        for (Animal a : lista) {
+            if (a.getIdAnimal() == idBusca) {
+                System.out.print("Nova Raça (atual: " + a.getRaca() + "): ");
+                String novaRaca = sc.nextLine().trim();
+                if (!novaRaca.isEmpty()) {
+                    a.setRaca(formatarTexto(novaRaca));
+                }
+
+                System.out.print("Novo Peso (atual: " + a.getPeso() + "): ");
+                double novoPeso = sc.nextDouble();
+                sc.nextLine();
+                if (novoPeso > 0) a.setPeso(novoPeso);
+
+                encontrado = true;
+                break;
+            }
+        }
+
+        if (encontrado) {
+            GerenciadorAnimais.reescreverArquivo(lista);
+            System.out.println("[Sucesso] Dados do animal atualizados!");
+        } else {
+            System.out.println("[Aviso] Animal com o ID " + idBusca + " não encontrado.");
+        }
+
+    }
+
+
+    private static void controllerCadastrarAnimal() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- Cadastro de Animal ---");
+        List<Animal> listaAtual = GerenciadorAnimais.listarAnimais();
+
+        // ID gerado via recursividade (atendendo à exigência da professora)
+        int id = gerarProximoIdRecursivo(listaAtual, 0, 0);
+        System.out.println("ID de Identificação Gerado: " + id);
+
+        System.out.print("Raça (ex: Nelore, Angus): ");
+        String racaDigitada = sc.nextLine().trim();
+
+        if (racaDigitada.isEmpty()) {
+            System.out.println("[Erro] A raça não pode ficar em branco!");
+
+        }
+        String racaFinal = formatarTexto(racaDigitada);
+
+        System.out.print("Peso em kg (ex: 450.5): ");
+        double peso = sc.nextDouble();
+        sc.nextLine(); // Limpa o buffer após o nextDouble
+
+        if (peso <= 0) {
+            System.out.println("[Erro] O peso deve ser maior que zero!");
+
+        }
+
+        // Salva o animal
+        Animal novoAnimal = new Animal(id, racaFinal, peso);
+        GerenciadorAnimais.salvarAnimal(novoAnimal);
+
+    }
+    private static void controllerListarAnimal() {
+        System.out.println("\n--- Lista de Animais ---");
+        List<Animal> lista = GerenciadorAnimais.listarAnimais();
+        if (lista.isEmpty()) {
+            System.out.println("Nenhum animal cadastrado no arquivo.");
+        } else {
+            for (Animal a : lista) {
+                System.out.println("ID: " + a.getIdAnimal() +
+                        " | Raça: " + a.getRaca() +
+                        " | Peso: " + a.getPeso() + " kg");
+            }
+        }
     }
 }

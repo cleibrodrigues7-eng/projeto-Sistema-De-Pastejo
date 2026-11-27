@@ -24,16 +24,16 @@ public class MenuPrincipal {
 
                 switch (opcao) {
                     case 1:
-                        MenuProdutor.gerenciar(sc);
+                        MenuProdutor.gerenciar();
                         break;
                     case 2:
-                        MenuPiquete.gerenciar(sc);
+                        MenuPiquete.gerenciar();
                         break;
                     case 3:
-                        MenuAnimal.gerenciar(sc);
+                        MenuAnimal.gerenciar();
                         break;
                     case 4:
-                       MenuRotacao.gerenciar(sc);
+                       MenuRotacao.gerenciar();
                         break;
 
                     case 0:

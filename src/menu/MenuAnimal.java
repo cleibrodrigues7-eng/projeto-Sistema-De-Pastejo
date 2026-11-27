@@ -35,8 +35,8 @@ public class MenuAnimal {
         return sb.toString().trim();
     }
 
-    public static void gerenciar(Scanner sc) {
-        // FORÇA O SCANNER A ACEITAR PONTO (.) PARA NÚMEROS DECIMAIS (ex: 450.5)
+    public static void gerenciar() {
+        Scanner sc = new Scanner(System.in);
         sc.useLocale(Locale.US);
         int opcao = -1;
 

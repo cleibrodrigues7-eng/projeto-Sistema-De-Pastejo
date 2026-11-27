@@ -22,7 +22,8 @@ public class MenuRotacao {
         return data != null && data.matches("^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/\\d{4}$");
     }
 
-    public static void gerenciar(Scanner sc) {
+    public static void gerenciar() {
+        Scanner sc = new Scanner(System.in);
         int opcao = -1;
 
         do {

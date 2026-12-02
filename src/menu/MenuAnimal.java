@@ -3,6 +3,7 @@ package menu;
 import cadastro.Animal;
 import gerenciador.GerenciadorAnimais;
 
+import java.text.Normalizer;
 import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Locale;
@@ -10,7 +11,14 @@ import java.util.Scanner;
 
 public class MenuAnimal {
 
-    // RECURSIVIDADE: Geração automática de ID do animal
+    private static final List<String> RACAS_VALIDAS = List.of(
+            "Nelore", "Angus", "Brahman", "Brangus", "Braford",
+            "Gir", "Girolando", "Guzerá", "Hereford", "Holandês",
+            "Jersey", "Senepol", "Tabapuã", "Charolês", "Limousin",
+            "Wagyu", "Mestiço"
+    );
+
+
     private static int gerarProximoIdRecursivo(List<Animal> lista, int indice, int maiorIdAtual) {
         if (indice >= lista.size()) {
             return maiorIdAtual + 1;
@@ -20,19 +28,22 @@ public class MenuAnimal {
         return gerarProximoIdRecursivo(lista, indice + 1, novoMaior);
     }
 
-    // Formata nomes de raças (ex: "nelore" -> "Nelore")
-    private static String formatarTexto(String texto) {
-        if (texto == null || texto.trim().isEmpty()) return "";
-        String[] palavras = texto.trim().split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (String p : palavras) {
-            if (!p.isEmpty()) {
-                sb.append(Character.toUpperCase(p.charAt(0)))
-                        .append(p.substring(1).toLowerCase())
-                        .append(" ");
+
+    private static String normalizar(String texto) {
+        return Normalizer.normalize(texto.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .toLowerCase();
+    }
+
+
+    private static String buscarRacaValida(String entrada) {
+        String entradaNorm = normalizar(entrada);
+        for (String raca : RACAS_VALIDAS) {
+            if (normalizar(raca).equals(entradaNorm)) {
+                return raca;
             }
         }
-        return sb.toString().trim();
+        return null;
     }
 
     public static void gerenciar() {
@@ -49,6 +60,8 @@ public class MenuAnimal {
             System.out.println("3. Atualizar Animal (por ID)");
             System.out.println("4. Deletar Animal (por ID)");
             System.out.println("5. DELETAR TUDO (Limpar Arquivo)");
+            System.out.println("6. Buscar Animal por ID");
+            System.out.println("7. Buscar Animal por Raça");
             System.out.println("0. Voltar ao Menu Principal");
             System.out.print("Escolha uma opção: ");
 
@@ -57,27 +70,27 @@ public class MenuAnimal {
                 sc.nextLine(); // Limpa o buffer
 
                 switch (opcao) {
-                    case 1 -> {
+                    case 1 ->{
                         controllerCadastrarAnimal();
                     }
-
-                    case 2 -> {
+                    case 2 ->{
                         controllerListarAnimal();
                     }
-
-                    case 3 -> {
+                    case 3 ->{
                         controllerAtualizar();
                     }
-
-                    case 4 -> {
+                    case 4 ->{
                         controllerDeletar();
                     }
-
-                    case 5 -> {
+                    case 5 ->{
                         controllerDeletarTudo();
-
                     }
-
+                    case 6 ->{
+                        controllerBuscarPorIdA();
+                    }
+                    case 7 ->{
+                        controllerBuscarPorRaca();
+                    }
                     case 0 -> System.out.println("Voltando ao menu principal...");
                     default -> System.out.println("[Erro] Opção inválida!");
                 }
@@ -91,6 +104,66 @@ public class MenuAnimal {
         } while (opcao != 0);
     }
 
+    private static void controllerBuscarPorRaca() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- Buscar Animal por Raça ---");
+        System.out.print("Digite a raça (ou parte dela): ");
+        String termoBusca = normalizar(sc.nextLine());
+
+        if (termoBusca.isEmpty()) {
+            System.out.println("[Erro] Digite uma raça para buscar.");
+            return;
+        }
+
+        List<Animal> lista = GerenciadorAnimais.listarAnimais();
+        boolean encontrouAlgum = false;
+
+        for (Animal a : lista) {
+            if (normalizar(a.getRaca()).contains(termoBusca)) {
+                System.out.println("ID: " + a.getIdAnimal() +
+                        " | Raça: " + a.getRaca() +
+                        " | Peso: " + a.getPeso() + " kg");
+                encontrouAlgum = true;
+            }
+        }
+
+        if (!encontrouAlgum) {
+            System.out.println("[Aviso] Nenhum animal encontrado com a raça \"" + termoBusca + "\".");
+        }
+    }
+
+    private static void controllerBuscarPorIdA() {
+        Scanner sc = new Scanner(System.in);
+        System.out.println("\n--- Buscar Animal por ID ---");
+        System.out.print("Digite o ID do animal: ");
+
+        try {
+            int idBusca = sc.nextInt();
+            sc.nextLine();
+
+            List<Animal> lista = GerenciadorAnimais.listarAnimais();
+            Animal encontrado = null;
+
+            for (Animal a : lista) {
+                if (a.getIdAnimal() == idBusca) {
+                    encontrado = a;
+                    break;
+                }
+            }
+
+            if (encontrado != null) {
+                System.out.println("ID: " + encontrado.getIdAnimal() +
+                        " | Raça: " + encontrado.getRaca() +
+                        " | Peso: " + encontrado.getPeso() + " kg");
+            } else {
+                System.out.println("[Aviso] Nenhum animal encontrado com o ID " + idBusca + ".");
+            }
+        } catch (InputMismatchException e) {
+            System.out.println("[Erro] Digite um número de ID válido.");
+            sc.nextLine();
+        }
+    }
+
     private static void controllerDeletarTudo() {
         Scanner sc = new Scanner(System.in);
         System.out.println("\n--- LIMPAR BANCO DE ANIMAIS ---");
@@ -101,7 +174,6 @@ public class MenuAnimal {
         } else {
             System.out.println("Operação cancelada.");
         }
-
     }
 
     private static void controllerDeletar() {
@@ -120,7 +192,6 @@ public class MenuAnimal {
         } else {
             System.out.println("[Aviso] ID " + idBusca + " não encontrado.");
         }
-
     }
 
     private static void controllerAtualizar() {
@@ -135,18 +206,43 @@ public class MenuAnimal {
 
         for (Animal a : lista) {
             if (a.getIdAnimal() == idBusca) {
-                System.out.print("Nova Raça (atual: " + a.getRaca() + "): ");
-                String novaRaca = sc.nextLine().trim();
-                if (!novaRaca.isEmpty()) {
-                    a.setRaca(formatarTexto(novaRaca));
+                encontrado = true;
+
+                // Nova Raça (Enter mantém a atual; se digitar inválida, repete)
+                while (true) {
+                    System.out.print("Nova Raça (atual: " + a.getRaca() + " | Enter para manter): ");
+                    String entrada = sc.nextLine().trim();
+                    if (entrada.isEmpty()) {
+                        break;
+                    }
+                    String racaValida = buscarRacaValida(entrada);
+                    if (racaValida != null) {
+                        a.setRaca(racaValida);
+                        break;
+                    }
+                    System.out.println("[Erro] Raça inválida! Raças aceitas:");
+                    System.out.println(String.join(", ", RACAS_VALIDAS));
                 }
 
-                System.out.print("Novo Peso (atual: " + a.getPeso() + "): ");
-                double novoPeso = sc.nextDouble();
-                sc.nextLine();
-                if (novoPeso > 0) a.setPeso(novoPeso);
+                // Novo Peso (Enter mantém o atual; se digitar errado, repete)
+                while (true) {
+                    System.out.print("Novo Peso em kg (atual: " + a.getPeso() + " | Enter para manter): ");
+                    String entrada = sc.nextLine().trim().replace(",", ".");
+                    if (entrada.isEmpty()) {
+                        break;
+                    }
+                    try {
+                        double novoPeso = Double.parseDouble(entrada);
+                        if (novoPeso > 0) {
+                            a.setPeso(novoPeso);
+                            break;
+                        }
+                        System.out.println("[Erro] O peso deve ser maior que zero!");
+                    } catch (NumberFormatException e) {
+                        System.out.println("[Erro] Digite um número válido (ex: 450.5).");
+                    }
+                }
 
-                encontrado = true;
                 break;
             }
         }
@@ -157,9 +253,7 @@ public class MenuAnimal {
         } else {
             System.out.println("[Aviso] Animal com o ID " + idBusca + " não encontrado.");
         }
-
     }
-
 
     private static void controllerCadastrarAnimal() {
         Scanner sc = new Scanner(System.in);
@@ -170,29 +264,56 @@ public class MenuAnimal {
         int id = gerarProximoIdRecursivo(listaAtual, 0, 0);
         System.out.println("ID de Identificação Gerado: " + id);
 
-        System.out.print("Raça (ex: Nelore, Angus): ");
-        String racaDigitada = sc.nextLine().trim();
+        // 1. Raça
+        String racaFinal;
+        System.out.println("Raças aceitas: " + String.join(", ", RACAS_VALIDAS));
+        while (true) {
+            System.out.print("Raça (ou 0 para cancelar): ");
+            String racaDigitada = sc.nextLine().trim();
 
-        if (racaDigitada.isEmpty()) {
-            System.out.println("[Erro] A raça não pode ficar em branco!");
+            if (racaDigitada.equals("0")) {
+                System.out.println("Cadastro cancelado.");
+                return;
+            }
+            if (racaDigitada.isEmpty()) {
+                System.out.println("[Erro] A raça não pode ficar em branco!");
+                continue;
+            }
 
+            racaFinal = buscarRacaValida(racaDigitada);
+            if (racaFinal != null) {
+                break;
+            }
+            System.out.println("[Erro] Raça não reconhecida! Escolha uma das raças aceitas acima.");
         }
-        String racaFinal = formatarTexto(racaDigitada);
 
-        System.out.print("Peso em kg (ex: 450.5): ");
-        double peso = sc.nextDouble();
-        sc.nextLine(); // Limpa o buffer após o nextDouble
+        double peso;
+        final double PESO_MAXIMO = 1000.0;
 
-        if (peso <= 0) {
-            System.out.println("[Erro] O peso deve ser maior que zero!");
+        while (true) {
+            System.out.print("Peso em kg (ex: 450.5, até " + PESO_MAXIMO + " | ou 0 para cancelar): ");
+            String entrada = sc.nextLine().trim().replace(",", ".");
 
+            try {
+                peso = Double.parseDouble(entrada);
+                if (peso == 0) {
+                    System.out.println("Cadastro cancelado.");
+                    return;
+                }
+                if (peso > 0 && peso <= PESO_MAXIMO) {
+                    break;
+                }
+                System.out.println("[Erro] O peso deve ser maior que zero e até " + PESO_MAXIMO + " kg!");
+            } catch (NumberFormatException e) {
+                System.out.println("[Erro] Digite um número válido (ex: 450.5).");
+            }
         }
 
         // Salva o animal
         Animal novoAnimal = new Animal(id, racaFinal, peso);
         GerenciadorAnimais.salvarAnimal(novoAnimal);
-
     }
+
     private static void controllerListarAnimal() {
         System.out.println("\n--- Lista de Animais ---");
         List<Animal> lista = GerenciadorAnimais.listarAnimais();

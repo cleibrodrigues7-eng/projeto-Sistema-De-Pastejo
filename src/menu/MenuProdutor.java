@@ -24,7 +24,7 @@ public class MenuProdutor {
     }
 
     private static boolean isNomeValido(String nome) {
-        return nome != null && nome.matches("[a-zA-ZáàâãéèêíïóôõöúçñÁÀÂÃÉÈÍÏÓÔÕÖÚÇÑ ]+");
+        return nome != null && !nome.isEmpty() && nome.matches("[a-zA-ZáàâãéèêíïóôõöúçñÁÀÂÃÉÈÍÏÓÔÕÖÚÇÑ ]+");
     }
 
     private static boolean isTelefoneValido(String telefone) {
@@ -45,7 +45,7 @@ public class MenuProdutor {
     }
 
     public static void gerenciar() {
-        Scanner sc = new Scanner(System.in);
+        Scanner scanner = new Scanner(System.in);
         int opcao = -1;
 
         do {
@@ -57,6 +57,8 @@ public class MenuProdutor {
             System.out.println("3. Atualizar Produtor (por ID)");
             System.out.println("4. Deletar Produtor (por ID)");
             System.out.println("5. DELETAR TUDO (Limpar Ficheiro)");
+            System.out.println("6. Buscar Produtor por ID");
+            System.out.println("7. Buscar Produtor por Nome");
             System.out.println("0. Voltar ao Menu Principal");
             System.out.print("Escolha uma opção: ");
 
@@ -65,26 +67,13 @@ public class MenuProdutor {
                 scanner.nextLine();
 
                 switch (opcao) {
-                    case 1 -> {
-                        controllerProdutor();
-                    }
-
-                    case 2 -> {
-                        controllerListarProdutor();
-                    }
-
-                    case 3 -> {
-                       controllerAtualizarProdutor();
-                    }
-
-                    case 4 -> {
-                        controllerDeletarProdutor();
-                    }
-
-                    case 5 -> {
-                        controllerDeletarTudoProdutor();
-                    }
-
+                    case 1 -> controllerProdutor();
+                    case 2 -> controllerListarProdutor();
+                    case 3 -> controllerAtualizarProdutor();
+                    case 4 -> controllerDeletarProdutor();
+                    case 5 -> controllerDeletarTudoProdutor();
+                    case 6 -> controllerBuscarPorId();
+                    case 7 -> controllerBuscarPorNome();
                     case 0 -> System.out.println("Voltando ao menu principal...");
                     default -> System.out.println("[Erro] Opção inválida!");
                 }
@@ -98,6 +87,68 @@ public class MenuProdutor {
         } while (opcao != 0);
     }
 
+    private static void controllerBuscarPorNome() {
+        Scanner scanner = new Scanner(System.in);
+        System.out.println("\n--- Buscar Produtor por Nome ---");
+        System.out.print("Digite o nome (ou parte dele): ");
+        String termoBusca = scanner.nextLine().trim().toLowerCase();
+
+        if (termoBusca.isEmpty()) {
+            System.out.println("[Erro] Digite um nome para buscar.");
+            return;
+        }
+
+        List<Produtor> lista = GerenciadorArquivos.listarProdutores();
+        boolean encontrouAlgum = false;
+
+        for (Produtor p : lista) {
+            if (p.getNome().toLowerCase().contains(termoBusca)) {
+                System.out.println("ID: " + p.getIdProdutor() +
+                        " | Nome: " + p.getNome() +
+                        " | Tel: " + p.getTelefone() +
+                        " | CPF: " + p.getCpf());
+                encontrouAlgum = true;
+            }
+        }
+
+        if (!encontrouAlgum) {
+            System.out.println("[Aviso] Nenhum produtor encontrado com o termo \"" + termoBusca + "\".");
+        }
+    }
+
+    private static void controllerBuscarPorId() {
+        Scanner scanner = new Scanner(System.in);
+        System.out.println("\n--- Buscar Produtor por ID ---");
+        System.out.print("Digite o ID do produtor: ");
+
+        try {
+            int idBusca = scanner.nextInt();
+            scanner.nextLine();
+
+            List<Produtor> lista = GerenciadorArquivos.listarProdutores();
+            Produtor encontrado = null;
+
+            for (Produtor p : lista) {
+                if (p.getIdProdutor() == idBusca) {
+                    encontrado = p;
+                    break;
+                }
+            }
+
+            if (encontrado != null) {
+                System.out.println("ID: " + encontrado.getIdProdutor() +
+                        " | Nome: " + encontrado.getNome() +
+                        " | Tel: " + encontrado.getTelefone() +
+                        " | CPF: " + encontrado.getCpf());
+            } else {
+                System.out.println("[Aviso] Nenhum produtor encontrado com o ID " + idBusca + ".");
+            }
+        } catch (InputMismatchException e) {
+            System.out.println("[Erro] Digite um número de ID válido.");
+            scanner.nextLine();
+        }
+    }
+
     private static void controllerDeletarTudoProdutor() {
         Scanner scanner = new Scanner(System.in);
         System.out.println("\n--- LIMPAR FICHEIRO COMPLETO ---");
@@ -108,7 +159,6 @@ public class MenuProdutor {
         } else {
             System.out.println("Operação cancelada.");
         }
-
     }
 
     private static void controllerDeletarProdutor() {
@@ -141,19 +191,36 @@ public class MenuProdutor {
 
         for (Produtor p : lista) {
             if (p.getIdProdutor() == idBusca) {
-                System.out.print("Novo Nome (atual: " + p.getNome() + "): ");
-                String novoNome = scanner.nextLine().trim();
-                if (isNomeValido(novoNome)) {
-                    p.setNome(formatarNome(novoNome));
-                }
-
-                System.out.print("Novo Telefone (atual: " + p.getTelefone() + "): ");
-                String novoTel = scanner.nextLine().trim();
-                if (isTelefoneValido(novoTel)) {
-                    p.setTelefone(novoTel);
-                }
-
                 encontrado = true;
+
+                // Novo Nome (Enter mantém o atual; se digitar errado, repete)
+                while (true) {
+                    System.out.print("Novo Nome (atual: " + p.getNome() + " | Enter para manter): ");
+                    String novoNome = scanner.nextLine().trim();
+                    if (novoNome.isEmpty()) {
+                        break;
+                    }
+                    if (isNomeValido(novoNome)) {
+                        p.setNome(formatarNome(novoNome));
+                        break;
+                    }
+                    System.out.println("[Erro] Nome inválido! Digite apenas letras sem números.");
+                }
+
+                // Novo Telefone (Enter mantém o atual; se digitar errado, repete)
+                while (true) {
+                    System.out.print("Novo Telefone (atual: " + p.getTelefone() + " | Enter para manter): ");
+                    String novoTel = scanner.nextLine().trim();
+                    if (novoTel.isEmpty()) {
+                        break;
+                    }
+                    if (isTelefoneValido(novoTel)) {
+                        p.setTelefone(novoTel);
+                        break;
+                    }
+                    System.out.println("[Erro] Telefone inválido! Deve conter 10 ou 11 dígitos numéricos.");
+                }
+
                 break;
             }
         }
@@ -186,49 +253,74 @@ public class MenuProdutor {
         System.out.println("\n--- Cadastro de Produtor ---");
         List<Produtor> listaAtual = GerenciadorArquivos.listarProdutores();
 
-
         int id = gerarProximoIdRecursivo(listaAtual, 0, 0);
         System.out.println("ID Gerado: " + id);
 
+        // 1. Nome
+        String nomeFinal;
+        while (true) {
+            System.out.print("Nome (ou 0 para cancelar): ");
+            String nomeDigitado = scanner.nextLine().trim();
 
-        System.out.print("Nome: ");
-        String nomeDigitado = scanner.nextLine().trim();
-
-        if (!isNomeValido(nomeDigitado)) {
-            System.out.println("[Erro] Nome inválido! Digite apenas letras sem números.");
-
-        }
-        String nomeFinal = formatarNome(nomeDigitado);
-
-
-        System.out.print("Telefone (somente 10 ou 11 números com DDD): ");
-        String telefone = scanner.nextLine().trim();
-
-        if (!isTelefoneValido(telefone)) {
-            System.out.println("[Erro] Telefone inválido! Deve conter 10 ou 11 dígitos numéricos.");
-
-        }
-
-        System.out.print("CPF (somente 11 números): ");
-        String cpf = scanner.nextLine().trim();
-
-        if (!isCpfValido(cpf)) {
-            System.out.println("[Erro] CPF inválido! Deve conter exatamente 11 dígitos numéricos.");
-        }
-
-        boolean cpfExiste = false;
-        for (Produtor p : listaAtual) {
-            if (p.getCpf().equals(cpf)) {
-                cpfExiste = true;
+            if (nomeDigitado.equals("0")) {
+                System.out.println("Cadastro cancelado.");
+                return;
             }
+            if (isNomeValido(nomeDigitado)) {
+                nomeFinal = formatarNome(nomeDigitado);
+                break;
+            }
+            System.out.println("[Erro] Nome inválido! Digite apenas letras sem números.");
         }
 
-        if (cpfExiste) {
-            System.out.println("[Erro] Já existe um produtor com este CPF!");
+        // 2. Telefone
+        String telefone;
+        while (true) {
+            System.out.print("Telefone (somente 10 ou 11 números com DDD, ou 0 para cancelar): ");
+            telefone = scanner.nextLine().trim();
+
+            if (telefone.equals("0")) {
+                System.out.println("Cadastro cancelado.");
+                return;
+            }
+            if (isTelefoneValido(telefone)) {
+                break;
+            }
+            System.out.println("[Erro] Telefone inválido! Deve conter 10 ou 11 dígitos numéricos.");
+        }
+
+        // 3. CPF
+        String cpf;
+        while (true) {
+            System.out.print("CPF (somente 11 números, ou 0 para cancelar): ");
+            cpf = scanner.nextLine().trim();
+
+            if (cpf.equals("0")) {
+                System.out.println("Cadastro cancelado.");
+                return;
+            }
+            if (!isCpfValido(cpf)) {
+                System.out.println("[Erro] CPF inválido! Deve conter exatamente 11 dígitos numéricos.");
+                continue;
+            }
+
+            boolean cpfExiste = false;
+            for (Produtor p : listaAtual) {
+                if (p.getCpf().equals(cpf)) {
+                    cpfExiste = true;
+                    break;
+                }
+            }
+
+            if (cpfExiste) {
+                System.out.println("[Erro] Já existe um produtor com este CPF! Tente outro.");
+                continue;
+            }
+
+            break;
         }
 
         Produtor novoProdutor = new Produtor(id, nomeFinal, telefone, cpf);
         GerenciadorArquivos.salvarProdutor(novoProdutor);
-
     }
 }
